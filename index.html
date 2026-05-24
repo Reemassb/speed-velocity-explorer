@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PhysicsFlow — Speed vs Velocity Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#071a33;--navy2:#0d2d57;--navy3:#1a3d6e;
+  --teal:#159b7a;--teal2:#e7f8f3;--teal3:#a9e9d8;
+  --cyan:#18b9d6;--cyan2:#dff8fc;
+  --purple:#6b4fd8;--purple2:#eeeaff;
+  --amber:#c47d10;--amber2:#fff4dc;--amber3:#ffd17a;
+  --coral:#d64a4a;--coral2:#fff0f0;
+  --blue:#1757b5;--blue2:#e6f0fb;
+  --bg:#f0f5fb;--card:#ffffff;--border:#dbe4f0;
+  --text:#0e1f38;--muted:#637080;--hint:#9aaabb;
+  --shadow:0 6px 24px rgba(7,26,51,.10);
+  --shadow-lg:0 14px 40px rgba(7,26,51,.14);
+  --radius:16px;--radius-sm:10px;
+  --mono:'Space Mono',monospace;--font:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── Password Gate ── */
+#pw-gate{
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,#1a3d6e 100%);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+#pw-gate.hidden{display:none}
+.pw-box{
+  background:#fff;border-radius:24px;padding:40px 36px 36px;
+  max-width:420px;width:100%;
+  box-shadow:0 24px 64px rgba(0,0,0,.35);
+  text-align:center;
+}
+.pw-logo{
+  width:62px;height:62px;border-radius:16px;background:var(--navy);
+  display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff;
+  margin:0 auto 18px;border:2px solid rgba(24,185,214,.5);
+}
+.pw-title{font-size:22px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.pw-sub{font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.5}
+.pw-label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.07em;color:var(--muted);text-align:left;margin-bottom:7px}
+.pw-input-wrap{position:relative;margin-bottom:10px}
+.pw-input{
+  width:100%;padding:13px 44px 13px 16px;border:1.5px solid var(--border);
+  border-radius:12px;font-family:var(--font);font-size:15px;color:var(--text);
+  background:#f8fbff;outline:none;transition:border-color .2s,box-shadow .2s;
+  letter-spacing:.1em;
+}
+.pw-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(21,155,122,.15)}
+.pw-input.error{border-color:var(--coral);box-shadow:0 0 0 3px rgba(214,74,74,.12);animation:shake .35s ease}
+.pw-toggle{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;
+  padding:4px;line-height:1;
+}
+.pw-btn{
+  width:100%;padding:13px;border:none;border-radius:12px;
+  background:var(--teal);color:#fff;font-family:var(--font);
+  font-size:15px;font-weight:700;cursor:pointer;
+  transition:background .15s,transform .1s;margin-top:6px;
+}
+.pw-btn:hover{background:#0e7a5f}
+.pw-btn:active{transform:scale(.98)}
+.pw-error{color:var(--coral);font-size:13px;font-weight:600;
+  min-height:20px;margin-top:8px;display:block}
+.pw-hint{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.6}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-8px)}
+  40%{transform:translateX(8px)}
+  60%{transform:translateX(-5px)}
+  80%{transform:translateX(5px)}
+}
+
+/* ── Header ── */
+header{position:sticky;top:0;z-index:30;background:rgba(7,26,51,.97);backdrop-filter:blur(8px)}
+.brand{max-width:1160px;margin:auto;padding:13px 20px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:50px;height:50px;border-radius:13px;background:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;color:var(--navy);letter-spacing:-.02em;flex-shrink:0;border:2px solid rgba(24,185,214,.5)}
+.brand-text h1{color:#fff;font-size:clamp(17px,2.5vw,26px);font-weight:700;line-height:1.1}
+.brand-text p{color:#93b8d8;font-size:12px;margin-top:3px}
+.badge{margin-left:auto;background:linear-gradient(90deg,var(--cyan),var(--purple));border-radius:999px;padding:6px 14px;font-size:11px;font-weight:700;color:#fff;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+nav{max-width:1160px;margin:auto;display:flex;gap:4px;overflow-x:auto;padding:10px 20px 0;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.tab{border:0;background:rgba(255,255,255,.07);color:#97b8d4;border-radius:10px 10px 0 0;padding:9px 16px;white-space:nowrap;cursor:pointer;font-family:var(--font);font-size:13px;font-weight:600;transition:background .15s,color .15s;border-bottom:3px solid transparent}
+.tab:hover{background:rgba(255,255,255,.12);color:#d0e8f7}
+.tab.active{background:#fff;color:var(--navy);border-bottom-color:var(--cyan)}
+
+/* ── Main layout ── */
+main{max-width:1160px;margin:auto;padding:22px 20px 48px}
+.page{display:none}.page.active{display:block}
+.hero{display:grid;grid-template-columns:1.35fr .65fr;gap:16px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.lesson-title{font-size:clamp(17px,2.2vw,22px);font-weight:700;line-height:1.35;margin-bottom:8px}
+.goals{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.pill{background:var(--cyan2);color:#067b94;border:1px solid #aae9f5;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700}
+
+/* tip / misconception callouts */
+.tip{background:var(--amber2);border:1px solid var(--amber3);border-radius:var(--radius-sm);padding:14px 16px;line-height:1.6;font-size:13.5px}
+.tip b{color:#7a4e08}
+.mis{background:var(--coral2);border:1px solid #ffb8b8;border-radius:var(--radius-sm);padding:14px 16px;font-size:13.5px;line-height:1.55}
+.mis .mis-head{font-weight:700;color:var(--coral);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.mis-answer{margin-top:10px;background:rgba(255,255,255,.7);border-radius:8px;padding:10px 12px;font-size:13px;color:#7a1f1f;line-height:1.65;display:none}
+.mis-answer.show{display:block}
+
+/* grid layout */
+.grid2{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}
+
+/* canvas */
+.canvas-wrap{background:linear-gradient(160deg,#f5f9fe,#edf3fb);border:1px solid var(--border);border-radius:13px;overflow:hidden;padding:8px}
+canvas{width:100%;display:block;border-radius:9px;background:#f5f9fd}
+.sim-label{font-family:var(--mono);font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;display:flex;justify-content:space-between}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.btn{border:1.5px solid var(--border);background:#fff;color:var(--text);border-radius:10px;padding:9px 14px;font-family:var(--font);font-weight:700;font-size:13px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(7,26,51,.1)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn.primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.primary:hover{background:#0e7a5f}
+.btn.purple{background:var(--purple);color:#fff;border-color:var(--purple)}
+.btn.purple:hover{background:#5640b8}
+.btn.amber{background:var(--amber);color:#fff;border-color:var(--amber)}
+.btn.amber:hover{background:#9c6008}
+.btn.red{background:var(--coral);color:#fff;border-color:var(--coral)}
+.btn.red:hover{background:#b53636}
+.btn.navy{background:var(--navy);color:#fff;border-color:var(--navy)}
+input[type=range]{accent-color:var(--cyan);min-width:100px;flex:1}
+select{font-family:var(--font);font-size:13px;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;background:#fff;color:var(--text)}
+
+/* readouts */
+.readouts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:4px}
+.readout{background:#f6f9fd;border:1px solid var(--border);border-radius:13px;padding:12px 10px;text-align:center}
+.r-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.r-val{font-family:var(--mono);font-weight:700;font-size:21px;margin-top:4px;color:var(--navy)}
+.r-teal{color:var(--teal)}.r-purple{color:var(--purple)}.r-amber{color:var(--amber)}.r-coral{color:var(--coral)}.r-blue{color:var(--blue)}
+
+/* tables */
+.table-card{margin-top:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--navy2);color:#fff;padding:10px 12px;text-align:left;font-weight:600}
+th:first-child{border-radius:8px 0 0 0}th:last-child{border-radius:0 8px 0 0}
+td{border-bottom:1px solid var(--border);padding:9px 12px;color:#3a4e68;font-family:var(--mono);font-size:12px}
+td.prose{font-family:var(--font);font-size:13px}
+tr:nth-child(even) td{background:#f8fafd}
+tr:last-child td{border-bottom:none}
+td.empty{font-family:var(--font);font-style:italic;color:var(--hint)}
+
+/* success banner */
+.success{display:none;margin-top:10px;background:var(--teal2);border:1.5px solid var(--teal3);color:#0b6b53;border-radius:12px;padding:12px 14px;font-weight:700;font-size:13px}
+
+/* story */
+.story-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.seg{background:#fff;border:1.5px solid var(--border);border-radius:13px;padding:12px}
+.seg-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.seg label{display:block;font-size:11px;font-weight:700;color:var(--hint);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 4px}
+.seg select{width:100%}
+.narrative-box{background:#f8fbff;border:1px solid var(--border);border-radius:12px;padding:14px 16px;line-height:1.75;font-size:13.5px;color:var(--text);min-height:80px}
+.narrative-box strong{color:var(--navy)}
+
+/* Tab 1 — orbital compass */
+.compass-frame{position:relative}
+
+@media(max-width:860px){
+  .hero,.grid2{grid-template-columns:1fr}
+  .badge{margin-left:0}
+  .readouts{grid-template-columns:1fr 1fr}
+  .brand{align-items:flex-start}
+}
+@media print{
+  header,.controls,.screenshot{display:none}
+  body{background:#fff}
+  .page{display:block!important;break-after:page}
+  .card{box-shadow:none}
+  nav{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ PASSWORD GATE ══════════════════════════════════════════════ -->
+<div id="pw-gate">
+  <div class="pw-box">
+    <div class="pw-logo">PF</div>
+    <div class="pw-title">PhysicsFlow</div>
+    <div class="pw-sub">Speed vs Velocity Explorer<br>Enter the access password to continue.</div>
+    <label class="pw-label" for="pw-input">Password</label>
+    <div class="pw-input-wrap">
+      <input class="pw-input" id="pw-input" type="password"
+        placeholder="Enter password"
+        onkeydown="if(event.key==='Enter')pwSubmit()"
+        oninput="document.getElementById('pw-err').textContent=''"/>
+      <button class="pw-toggle" id="pw-eye" onclick="pwToggleEye()" title="Show/hide password">👁</button>
+    </div>
+    <span class="pw-error" id="pw-err"></span>
+    <button class="pw-btn" onclick="pwSubmit()">Unlock App →</button>
+    <p class="pw-hint">Contact your teacher if you do not have the password.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ── Password configuration ──────────────────────────────────────
+  // SHA-256 hash of "PhysicsFlow2025"
+  // To change the password: replace HASH with sha256(newPassword)
+  const HASH = "416ac06145c34a07eb79ea37eb8f4ee26d56e5b4b56799125306b4c1fe9e12df";
+
+  async function sha256(msg){
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(msg));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  }
+
+  window.pwSubmit = async function(){
+    const val = document.getElementById("pw-input").value.trim();
+    if(!val){ document.getElementById("pw-err").textContent="Please enter a password."; return; }
+    const hash = await sha256(val);
+    if(hash === HASH){
+      document.getElementById("pw-gate").classList.add("hidden");
+      sessionStorage.setItem("pf_unlocked","1");
+    } else {
+      const inp = document.getElementById("pw-input");
+      inp.classList.add("error");
+      document.getElementById("pw-err").textContent="Incorrect password. Please try again.";
+      inp.value="";
+      setTimeout(()=>inp.classList.remove("error"),400);
+      inp.focus();
+    }
+  };
+
+  window.pwToggleEye = function(){
+    const inp = document.getElementById("pw-input");
+    const eye = document.getElementById("pw-eye");
+    if(inp.type==="password"){ inp.type="text"; eye.textContent="🙈"; }
+    else { inp.type="password"; eye.textContent="👁"; }
+  };
+
+  // Auto-unlock if already authenticated this session
+  if(sessionStorage.getItem("pf_unlocked")==="1"){
+    document.getElementById("pw-gate").classList.add("hidden");
+  } else {
+    // Prevent tab content rendering until unlocked
+    document.addEventListener("DOMContentLoaded",()=>{
+      document.getElementById("pw-input").focus();
+    });
+  }
+})();
+</script>
+<!-- ══ END PASSWORD GATE ══════════════════════════════════════════ -->
+
+<header>
+  <div class="brand">
+    <div class="logo">PF</div>
+    <div class="brand-text">
+      <h1>PhysicsFlow: Speed vs Velocity Explorer</h1>
+      <p>Interactive Kinematics · Scalar &amp; Vector Quantities</p>
+    </div>
+    <div class="badge">Student App</div>
+  </div>
+  <nav>
+    <button class="tab active" onclick="showTab(0)">1 · Speed vs Velocity</button>
+    <button class="tab" onclick="showTab(1)">2 · Distance vs Displacement</button>
+    <button class="tab" onclick="showTab(2)">3 · Positive &amp; Negative Velocity</button>
+    <button class="tab" onclick="showTab(3)">4 · Return to Start</button>
+    <button class="tab" onclick="showTab(4)">5 · Motion Story</button>
+    <button class="tab" onclick="showTab(5)">6 · Quiz ✅</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ══════════════════════ TAB 1 ══════════════════════ -->
+<section class="page active">
+  <div class="hero">
+    <div class="card">
+      <h2 class="lesson-title">Speed tells you <em>how fast</em>. Velocity tells you how fast <em>and</em> in which direction.</h2>
+      <p style="font-size:14px;color:var(--muted);line-height:1.65">Watch the car orbit the track. Speed stays constant — but velocity never stops changing because <strong>direction keeps changing</strong>. This is what makes velocity a vector and speed a scalar.</p>
+      <div class="goals">
+        <span class="pill">Compare speed &amp; velocity</span>
+        <span class="pill">Observe direction changes</span>
+        <span class="pill">Average speed vs average velocity</span>
+        <span class="pill">Record live values</span>
+      </div>
+    </div>
+    <div class="tip"><b>Physics Tip:</b> Speed is always positive (or zero). Velocity has a sign and a direction. Two cars going at 60 km/h in opposite directions have the same <em>speed</em> but opposite <em>velocities</em>.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="sim-label"><span>Circular track — constant speed</span><span id="t1-compass-lbl">Heading: East</span></div>
+      <div class="canvas-wrap"><canvas id="c1" height="280"></canvas></div>
+      <div class="controls">
+        <span style="font-size:13px;color:var(--muted);font-weight:600">Speed:</span>
+        <input type="range" id="spd1" min="0.5" max="5" step="0.1" value="2" oninput="t1Spd=+this.value">
+        <span id="spd1-lbl" style="font-family:var(--mono);font-size:13px;min-width:52px">2.0 m/s</span>
+        <button class="btn primary" id="t1-playbtn" onclick="t1Run=!t1Run;this.textContent=t1Run?'⏸ Pause':'▶ Play'">⏸ Pause</button>
+        <button class="btn" onclick="t1Angle=0;t1ResetAvg()">↺ Reset</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">Instantaneous values</div>
+      <div class="readouts">
+        <div class="readout"><div class="r-label">Speed</div><div class="r-val r-teal" id="rv1-speed">2.0 m/s</div></div>
+        <div class="readout"><div class="r-label">Direction</div><div class="r-val r-purple" id="rv1-dir">East</div></div>
+        <div class="readout"><div class="r-label">Velocity</div><div class="r-val r-amber" id="rv1-vel">2.0 m/s E</div></div>
+        <div class="readout"><div class="r-label">Speed = |v|?</div><div class="r-val r-teal" id="rv1-eq">Yes ✓</div></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:.07em;margin:14px 0 8px">Average values (since reset)</div>
+      <div class="readouts">
+        <div class="readout"><div class="r-label">Time elapsed</div><div class="r-val" id="rv1-time">0.0 s</div></div>
+        <div class="readout"><div class="r-label">Distance</div><div class="r-val r-teal" id="rv1-dist">0.0 m</div></div>
+        <div class="readout"><div class="r-label">Displacement</div><div class="r-val r-amber" id="rv1-disp">0.0 m</div></div>
+        <div class="readout"><div class="r-label">Laps</div><div class="r-val r-purple" id="rv1-laps">0.0</div></div>
+      </div>
+      <div class="readouts" style="margin-top:10px">
+        <div class="readout" style="grid-column:1/2"><div class="r-label">Avg Speed</div><div class="r-val r-teal" id="rv1-avgspd">—</div><div style="font-size:10px;color:var(--hint);margin-top:2px">total distance ÷ time</div></div>
+        <div class="readout" style="grid-column:2/3"><div class="r-label">Avg Velocity</div><div class="r-val r-amber" id="rv1-avgvel">—</div><div style="font-size:10px;color:var(--hint);margin-top:2px">displacement ÷ time</div></div>
+      </div>
+      <div class="controls" style="margin-top:14px">
+        <button class="btn purple" onclick="t1Record()">+ Record Trial</button>
+        <button class="btn" onclick="t1ClearTb()">Clear</button>
+        <button class="btn" onclick="t1ResetAvg()">↺ Reset Averages</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concept note -->
+  <div class="card" style="margin-top:16px;border-left:5px solid var(--cyan);padding:16px 20px">
+    <div style="font-family:var(--mono);font-size:11px;color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">📐 Key Concept — Average Speed vs Average Velocity</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Average Speed</div>
+        <div style="background:var(--teal2);border-radius:9px;padding:10px 12px;font-family:var(--mono);font-size:13px;color:#0b6b53;text-align:center;margin-bottom:8px">v̄<sub>speed</sub> = total distance / time</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6">Always positive. Counts every metre travelled — it does not cancel out when you change direction.</div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Average Velocity</div>
+        <div style="background:var(--amber2);border-radius:9px;padding:10px 12px;font-family:var(--mono);font-size:13px;color:#7a4e08;text-align:center;margin-bottom:8px">v̄ = displacement / time</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6">Can be zero even if the object moved — because displacement depends only on start and finish positions.</div>
+      </div>
+    </div>
+    <div style="margin-top:12px;background:#f0f5fb;border-radius:9px;padding:11px 14px;font-size:13px;color:var(--text);line-height:1.65">
+      💡 <strong>Watch this happen:</strong> After exactly <strong>1 full lap</strong> the car is back at its start. Distance = circumference of the track, but displacement = <strong>0 m</strong>. So average speed &gt; 0, but average velocity = <strong>0 m/s</strong>. The lap counter helps you spot this moment.
+    </div>
+  </div>
+
+  <div class="card table-card" style="margin-top:16px">
+    <table><thead><tr><th>Trial</th><th>Speed (m/s)</th><th>Direction</th><th>Velocity</th><th>Avg Speed (m/s)</th><th>Avg Velocity (m/s)</th></tr></thead>
+    <tbody id="tb1"><tr><td colspan="6" class="empty">Click "Record Trial" to capture current values</td></tr></tbody></table>
+  </div>
+
+</section>
+
+<!-- ══════════════════════ TAB 2 ══════════════════════ -->
+<section class="page">
+  <div class="hero">
+    <div class="card">
+      <h2 class="lesson-title">Distance is the total path length. Displacement is the straight-line change in position.</h2>
+      <p style="font-size:14px;color:var(--muted);line-height:1.65">Draw any path on the grid. The app measures how far you actually travelled (distance) and the straight arrow from start to finish (displacement).</p>
+      <div class="goals">
+        <span class="pill">Draw a curved path</span>
+        <span class="pill">Compare path length vs straight arrow</span>
+        <span class="pill">Find when they're equal</span>
+      </div>
+    </div>
+    <div class="tip"><b>Big Idea:</b> Distance can only increase as you move. Displacement depends only on where you <em>started</em> and where you <em>ended</em> — the route doesn't matter.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="sim-label"><span>Path-drawing lab</span><span>Drag inside the grid</span></div>
+      <div class="canvas-wrap"><canvas id="c2" height="300"></canvas></div>
+      <div class="controls">
+        <button class="btn primary" id="drawBtn" onclick="t2ToggleDraw()">✏️ Start Drawing</button>
+        <button class="btn amber" onclick="t2ShowDisp=true;drawC2()">📏 Show Displacement</button>
+        <button class="btn" onclick="t2Reset()">↺ Clear</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="readouts">
+        <div class="readout"><div class="r-label">Distance</div><div class="r-val r-teal" id="r2-dist">0.0 m</div></div>
+        <div class="readout"><div class="r-label">Displacement</div><div class="r-val r-amber" id="r2-disp">0.0 m</div></div>
+        <div class="readout"><div class="r-label">Comparison</div><div class="r-val r-purple" id="r2-cmp">—</div></div>
+        <div class="readout"><div class="r-label">Path Type</div><div class="r-val" id="r2-type">—</div></div>
+      </div>
+      <div class="controls" style="margin-top:14px">
+        <button class="btn purple" onclick="t2Record()">+ Record Trial</button>
+        <button class="btn" onclick="t2ClearTb()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <table><thead><tr><th>Trial</th><th>Distance (m)</th><th>Displacement (m)</th><th>Observation</th></tr></thead>
+    <tbody id="tb2"><tr><td colspan="4" class="empty">Draw a path, then click "Record Trial"</td></tr></tbody></table>
+  </div>
+
+</section>
+
+<!-- ══════════════════════ TAB 3 ══════════════════════ -->
+<section class="page">
+  <div class="hero">
+    <div class="card">
+      <h2 class="lesson-title">Negative velocity means motion in the negative direction — NOT slowing down.</h2>
+      <p style="font-size:14px;color:var(--muted);line-height:1.65">Move the car east or west on the number line. Watch how the velocity sign reflects direction, while speed (magnitude) stays the same.</p>
+      <div class="goals">
+        <span class="pill">Move east &amp; west</span>
+        <span class="pill">Observe velocity sign</span>
+        <span class="pill">Separate direction from speed</span>
+      </div>
+    </div>
+    <div class="mis">
+      <div class="mis-head">⚠️ Common Misconception</div>
+      <strong>"Negative velocity means the object is slowing down."</strong>
+      <button class="btn" style="margin-top:10px;font-size:12px" onclick="this.nextElementSibling.classList.toggle('show');this.textContent=this.nextElementSibling.classList.contains('show')?'Hide ▲':'Reveal Correct Answer ▼'">Reveal Correct Answer ▼</button>
+      <div class="mis-answer">
+        ❌ <strong>No.</strong> Negative velocity simply means the object is moving in the <em>negative direction</em> (West, left, downward — whatever your convention is).<br><br>
+        ✅ Slowing down means <strong>speed is decreasing</strong>. Sign tells you direction — that's it.<br><br>
+        An object with negative velocity can be:<br>
+        • <strong>Speeding up</strong> → −2 m/s then −5 m/s<br>
+        • <strong>Slowing down</strong> → −5 m/s then −2 m/s<br>
+        • <strong>Constant speed</strong> → −3 m/s the whole time
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="sim-label"><span>Number-line motion</span><span>East = positive / West = negative</span></div>
+      <div class="canvas-wrap"><canvas id="c3" height="220"></canvas></div>
+      <div class="controls">
+        <button class="btn primary" onmousedown="t3.dir=1" onmouseup="t3.dir=0" ontouchstart="t3.dir=1" ontouchend="t3.dir=0">Hold East (+)</button>
+        <button class="btn red" onmousedown="t3.dir=-1" onmouseup="t3.dir=0" ontouchstart="t3.dir=-1" ontouchend="t3.dir=0">Hold West (−)</button>
+        <button class="btn amber" onclick="t3.fast=!t3.fast;document.getElementById('t3fast-lbl').textContent=t3.fast?'Speed: Fast':'Speed: Normal'"><span id="t3fast-lbl">Speed: Normal</span></button>
+        <button class="btn" onclick="t3.x=0;t3.dir=0;t3.lastDir=0">↺ Reset</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="readouts">
+        <div class="readout"><div class="r-label">Position</div><div class="r-val r-blue" id="r3-pos">0 m</div></div>
+        <div class="readout"><div class="r-label">Speed</div><div class="r-val r-teal" id="r3-speed">0 m/s</div></div>
+        <div class="readout"><div class="r-label">Velocity</div><div class="r-val" id="r3-vel">0 m/s</div></div>
+        <div class="readout"><div class="r-label">Direction</div><div class="r-val" id="r3-dir">Stationary</div></div>
+      </div>
+      <div class="controls" style="margin-top:14px">
+        <button class="btn purple" onclick="t3Record()">+ Record</button>
+        <button class="btn" onclick="t3ClearTb()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <table><thead><tr><th>Direction</th><th>Velocity Sign</th><th>Motion Description</th></tr></thead>
+    <tbody id="tb3"><tr><td colspan="3" class="empty">Hold an East or West button, then click Record</td></tr></tbody></table>
+  </div>
+
+</section>
+
+<!-- ══════════════════════ TAB 4 ══════════════════════ -->
+<section class="page">
+  <div class="hero">
+    <div class="card">
+      <h2 class="lesson-title">You can move — and still have zero displacement.</h2>
+      <p style="font-size:14px;color:var(--muted);line-height:1.65">Move away from the origin, then return. Distance keeps growing, but displacement goes back to zero. Challenge: create the largest distance you can while ending at displacement = 0.</p>
+      <div class="goals">
+        <span class="pill">Move away from origin</span>
+        <span class="pill">Return to start</span>
+        <span class="pill">Zero displacement, nonzero distance</span>
+      </div>
+    </div>
+    <div class="tip"><b>Challenge:</b> Can you make the distance as large as possible while keeping the final displacement at 0 m? Record several trials and compare.</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="sim-label"><span>Return-to-start challenge</span><span>Goal: displacement → 0 m</span></div>
+      <div class="canvas-wrap"><canvas id="c4" height="220"></canvas></div>
+      <div class="controls">
+        <button class="btn primary" onmousedown="t4Move(1)" onmouseup="t4Stop()" ontouchstart="t4Move(1)" ontouchend="t4Stop()">Hold Right →</button>
+        <button class="btn red" onmousedown="t4Move(-1)" onmouseup="t4Stop()" ontouchstart="t4Move(-1)" ontouchend="t4Stop()">← Hold Left</button>
+        <button class="btn" onclick="t4Reset()">↺ New Trial</button>
+      </div>
+      <div id="t4-success" class="success">🎉 You returned to the origin! Distance = <span id="t4-cd">0</span> m, Displacement = 0 m</div>
+    </div>
+    <div class="card">
+      <div class="readouts">
+        <div class="readout"><div class="r-label">Total Distance</div><div class="r-val r-teal" id="r4-dist">0.0 m</div></div>
+        <div class="readout"><div class="r-label">Displacement</div><div class="r-val r-amber" id="r4-disp">0.0 m</div></div>
+        <div class="readout"><div class="r-label">At Origin?</div><div class="r-val r-purple" id="r4-origin">Yes</div></div>
+        <div class="readout"><div class="r-label">Trial</div><div class="r-val" id="r4-trial">1</div></div>
+      </div>
+      <div class="controls" style="margin-top:14px">
+        <button class="btn purple" onclick="t4ManualRecord()">+ Record Trial</button>
+        <button class="btn" onclick="t4ClearTb()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <table><thead><tr><th>Trial</th><th>Total Distance (m)</th><th>Displacement (m)</th><th>Back at Origin?</th></tr></thead>
+    <tbody id="tb4"><tr><td colspan="4" class="empty">Return to origin to auto-record, or click "Record Trial"</td></tr></tbody></table>
+  </div>
+
+</section>
+
+<!-- ══════════════════════ TAB 5 ══════════════════════ -->
+<section class="page">
+  <div class="hero">
+    <div class="card">
+      <h2 class="lesson-title">Build your own motion story.</h2>
+      <p style="font-size:14px;color:var(--muted);line-height:1.65">Choose velocity and duration for each segment. The app draws a position-time graph, animates the journey, and writes your motion narrative automatically.</p>
+      <div class="goals">
+        <span class="pill">Forward motion</span>
+        <span class="pill">Reverse motion</span>
+        <span class="pill">Stops</span>
+        <span class="pill">Changing speed</span>
+      </div>
+    </div>
+    <div class="tip"><b>Reading the graph:</b> A steep line = fast. A flat line = stopped. A line going down = moving in the negative direction (reverse). The slope of a position-time graph <em>is</em> the velocity.</div>
+  </div>
+
+  <div class="card">
+    <div class="sim-label" style="margin-bottom:10px"><span>Segment editor</span><span id="t5-seg-count">3 segments</span></div>
+    <div class="story-controls" id="segControls"></div>
+    <div class="canvas-wrap"><canvas id="c5" height="280"></canvas></div>
+    <div class="controls">
+      <button class="btn primary" id="t5-playbtn" onclick="t5PlayToggle()">▶ Play Story</button>
+      <button class="btn purple" onclick="t5AddSeg()">+ Add Segment</button>
+      <button class="btn red" onclick="t5RemoveSeg()">− Remove Last</button>
+      <button class="btn" onclick="t5Reset()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card table-card">
+      <table><thead><tr><th>Seg</th><th>Velocity (m/s)</th><th>Duration (s)</th><th>Motion Type</th></tr></thead>
+      <tbody id="tb5"></tbody></table>
+    </div>
+    <div class="card">
+      <div class="sim-label" style="margin-bottom:8px">Motion Narrative</div>
+      <div class="narrative-box" id="t5-narrative">Your motion story will appear here once you build segments…</div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════ TAB 6 — QUIZ ══════════════════════ -->
+<section class="page" id="quiz-page">
+  <div class="hero">
+    <div class="card">
+      <h2 class="lesson-title">Self-Marked Quiz</h2>
+      <p style="font-size:14px;color:var(--muted);line-height:1.65">Answer all questions, then click <strong>Submit &amp; Mark</strong> to see your score and the correct answers.</p>
+      <div class="goals">
+        <span class="pill">10 questions</span>
+        <span class="pill">Multiple choice</span>
+        <span class="pill">Instant feedback</span>
+      </div>
+    </div>
+    <div id="quiz-score-card" style="display:none" class="card" style="text-align:center">
+      <div class="r-label" style="margin-bottom:8px">Your Score</div>
+      <div id="quiz-score-big" style="font-family:var(--mono);font-size:52px;font-weight:900;color:var(--navy);line-height:1"></div>
+      <div id="quiz-score-label" style="font-size:13px;color:var(--muted);margin-top:6px"></div>
+      <button class="btn primary" style="margin-top:14px;width:100%" onclick="quizRetry()">↺ Try Again</button>
+    </div>
+    <div id="quiz-start-tip" class="tip"><b>Instructions:</b> Select one answer per question. You can change your mind before submitting. After submitting, correct answers are shown in green and wrong answers in red.</div>
+  </div>
+  <div id="quiz-container"></div>
+  <div class="controls" style="margin-top:18px;justify-content:center">
+    <button class="btn primary" style="padding:12px 32px;font-size:15px" onclick="quizSubmit()" id="quiz-submit-btn">Submit &amp; Mark ✓</button>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ────────── UTILITIES ────────── */
+function showTab(n){
+  document.querySelectorAll('.page').forEach((p,i)=>p.classList.toggle('active',i===n));
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',i===n));
+}
+function dirStr(rad){
+  const a=(rad%(2*Math.PI)+2*Math.PI)%(2*Math.PI),d=a*180/Math.PI;
+  if(d<22.5||d>=337.5)return'East';if(d<67.5)return'SE';if(d<112.5)return'South';
+  if(d<157.5)return'SW';if(d<202.5)return'West';if(d<247.5)return'NW';
+  if(d<292.5)return'North';return'NE';
+}
+function arrow(ctx,x1,y1,x2,y2,col,lw=2.5,hs=9){
+  const ang=Math.atan2(y2-y1,x2-x1);
+  ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hs*Math.cos(ang-.42),y2-hs*Math.sin(ang-.42));
+  ctx.lineTo(x2-hs*Math.cos(ang+.42),y2-hs*Math.sin(ang+.42));
+  ctx.closePath();ctx.fill();
+}
+
+/* ────────── TAB 1 — Circular Track ────────── */
+const c1=document.getElementById('c1'),X1=c1.getContext('2d');
+let t1Angle=0,t1Run=true,t1Spd=2,t1Rows=[];
+// Averages tracking
+let t1Time=0,t1Dist=0,t1StartAngle=0,t1LastAngle=0;
+const t1DT=1/60; // ~60fps timestep in seconds
+
+function t1ResetAvg(){
+  t1Time=0;t1Dist=0;t1StartAngle=t1Angle;t1LastAngle=t1Angle;
+  ['rv1-time','rv1-dist','rv1-disp','rv1-laps','rv1-avgspd','rv1-avgvel']
+    .forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=id.includes('avg')?'—':'0.0'+(id==='rv1-laps'?'':' '+(id==='rv1-time'?'s':'m'));});
+}
+
+function drawC1(){
+  const W=c1.offsetWidth,H=280;c1.width=W;c1.height=H;
+  X1.clearRect(0,0,W,H);
+  const cx=W/2,cy=H/2,r=Math.min(W,H)*.38;
+  const circumference=2*Math.PI*r; // canvas px — we'll scale to metres (track radius = 10 m)
+  const trackRadius=10; // metres (virtual)
+  const pxPerM=r/trackRadius;
+
+  // Track
+  X1.beginPath();X1.arc(cx,cy,r,0,Math.PI*2);
+  X1.strokeStyle='#c8d8e8';X1.lineWidth=22;X1.stroke();
+  X1.strokeStyle='#e8f2fa';X1.lineWidth=20;X1.stroke();
+  X1.beginPath();X1.arc(cx,cy,r,0,Math.PI*2);
+  X1.strokeStyle='#dbe4f0';X1.lineWidth=1;X1.stroke();
+
+  // Tick marks at N/S/E/W
+  const cardinals=[0,Math.PI/2,Math.PI,3*Math.PI/2];
+  const cLabels=['N','E','S','W'];
+  cardinals.forEach((a,i)=>{
+    const tx=cx+(r+24)*Math.cos(a-Math.PI/2),ty=cy+(r+24)*Math.sin(a-Math.PI/2);
+    X1.fillStyle='#9aaabb';X1.font='bold 11px DM Sans,sans-serif';X1.textAlign='center';X1.textBaseline='middle';
+    X1.fillText(cLabels[i],tx,ty);
+    X1.beginPath();X1.moveTo(cx+(r-12)*Math.cos(a-Math.PI/2),cy+(r-12)*Math.sin(a-Math.PI/2));
+    X1.lineTo(cx+(r+12)*Math.cos(a-Math.PI/2),cy+(r+12)*Math.sin(a-Math.PI/2));
+    X1.strokeStyle='#c0cfdf';X1.lineWidth=1.5;X1.stroke();
+  });
+
+  // Start marker (dashed line at t1StartAngle)
+  const sx=cx+r*Math.cos(t1StartAngle),sy=cy+r*Math.sin(t1StartAngle);
+  X1.setLineDash([4,3]);
+  X1.beginPath();X1.moveTo(cx,cy);X1.lineTo(sx,sy);
+  X1.strokeStyle='rgba(23,87,181,.35)';X1.lineWidth=1.5;X1.stroke();
+  X1.setLineDash([]);
+  X1.beginPath();X1.arc(sx,sy,5,0,Math.PI*2);X1.fillStyle='#1757b5';X1.fill();
+
+  // Displacement arrow (start → current)
+  const ox=cx+r*Math.cos(t1Angle),oy=cy+r*Math.sin(t1Angle);
+  if(t1Dist>0.01){
+    X1.setLineDash([6,4]);
+    arrow(X1,sx,sy,ox,oy,'rgba(186,117,23,.7)',2,8);
+    X1.setLineDash([]);
+  }
+
+  const heading=t1Angle+Math.PI/2;
+  const dir=dirStr(heading);
+
+  // Velocity arrow (tangent)
+  const vx=-Math.sin(t1Angle)*55,vy=Math.cos(t1Angle)*55;
+  arrow(X1,ox,oy,ox+vx,oy+vy,'#d64a4a',3,10);
+
+  // Car
+  X1.beginPath();X1.arc(ox,oy,14,0,Math.PI*2);
+  X1.fillStyle='#071a33';X1.fill();
+  X1.font='14px serif';X1.textAlign='center';X1.textBaseline='middle';
+  X1.fillText('🚗',ox,oy+1);
+
+  // Central info
+  X1.textAlign='center';X1.textBaseline='middle';
+  X1.fillStyle='#9aaabb';X1.font='11px DM Sans,sans-serif';
+  X1.fillText('velocity →',cx,cy-10);
+  X1.fillStyle='#d64a4a';X1.font='bold 11px DM Sans,sans-serif';
+  X1.fillText(dir,cx,cy+8);
+
+  // Update instantaneous readouts
+  document.getElementById('rv1-speed').textContent=t1Spd.toFixed(1)+' m/s';
+  document.getElementById('rv1-dir').textContent=dir;
+  document.getElementById('rv1-vel').textContent=t1Spd.toFixed(1)+' m/s '+dir;
+  document.getElementById('rv1-eq').textContent='Yes ✓';
+  document.getElementById('spd1-lbl').textContent=t1Spd.toFixed(1)+' m/s';
+  document.getElementById('t1-compass-lbl').textContent='Heading: '+dir;
+
+  if(t1Run){
+    const dAngle=0.012*t1Spd;
+    t1Angle+=dAngle;
+    // Arc distance in metres: dAngle * trackRadius
+    const arcStep=dAngle*trackRadius;
+    t1Dist+=arcStep;
+    t1Time+=t1DT;
+
+    // Displacement: straight line from start to current (in metres)
+    const dxM=(Math.cos(t1Angle)-Math.cos(t1StartAngle))*trackRadius;
+    const dyM=(Math.sin(t1Angle)-Math.sin(t1StartAngle))*trackRadius;
+    const disp=Math.sqrt(dxM*dxM+dyM*dyM);
+
+    // Laps
+    const totalAngle=t1Angle-t1StartAngle;
+    const laps=totalAngle/(2*Math.PI);
+
+    // Averages
+    const avgSpd=t1Time>0?t1Dist/t1Time:0;
+    const avgVel=t1Time>0?disp/t1Time:0;
+
+    document.getElementById('rv1-time').textContent=t1Time.toFixed(1)+' s';
+    document.getElementById('rv1-dist').textContent=t1Dist.toFixed(1)+' m';
+    document.getElementById('rv1-disp').textContent=disp.toFixed(1)+' m';
+    document.getElementById('rv1-laps').textContent=laps.toFixed(2);
+    document.getElementById('rv1-avgspd').textContent=avgSpd.toFixed(2)+' m/s';
+
+    // After 1 full lap displacement rounds near 0 — highlight it
+    const avgVelEl=document.getElementById('rv1-avgvel');
+    avgVelEl.textContent=avgVel.toFixed(2)+' m/s';
+    if(laps>=0.99&&disp<0.5){
+      avgVelEl.style.color='var(--coral)';
+      avgVelEl.title='Nearly zero — car returned close to start!';
+    } else {
+      avgVelEl.style.color='';
+    }
+  }
+
+  requestAnimationFrame(drawC1);
+}
+drawC1();
+
+function t1Record(){
+  const dir=dirStr(t1Angle+Math.PI/2);
+  const vel=t1Spd.toFixed(1)+' m/s '+dir;
+  if(t1Rows.length===0)document.getElementById('tb1').innerHTML='';
+  const dxM=(Math.cos(t1Angle)-Math.cos(t1StartAngle))*10;
+  const dyM=(Math.sin(t1Angle)-Math.sin(t1StartAngle))*10;
+  const disp=Math.sqrt(dxM*dxM+dyM*dyM);
+  const avgSpd=t1Time>0?(t1Dist/t1Time).toFixed(2):'—';
+  const avgVel=t1Time>0?(disp/t1Time).toFixed(2):'—';
+  t1Rows.push({n:t1Rows.length+1,spd:t1Spd.toFixed(1),dir,vel,avgSpd,avgVel});
+  document.getElementById('tb1').innerHTML=t1Rows.map(r=>
+    `<tr><td>${r.n}</td><td>${r.spd}</td><td class="prose">${r.dir}</td><td class="prose">${r.vel}</td><td>${r.avgSpd}</td><td>${r.avgVel}</td></tr>`).join('');
+}
+function t1ClearTb(){t1Rows=[];document.getElementById('tb1').innerHTML='<tr><td colspan="6" class="empty">Click "Record Trial" to capture current values</td></tr>';}
+
+/* ────────── TAB 2 — Distance vs Displacement ────────── */
+const c2=document.getElementById('c2'),X2=c2.getContext('2d');
+let t2Pts=[],t2Drawing=false,t2ShowDisp=false,t2Rows=[];
+
+function t2ToggleDraw(){
+  t2Drawing=!t2Drawing;
+  document.getElementById('drawBtn').textContent=t2Drawing?'✏️ Stop Drawing':'✏️ Start Drawing';
+  t2ShowDisp=false;
+}
+function t2Pos(e){
+  const r=c2.getBoundingClientRect(),sx=c2.width/r.width,sy=c2.height/r.height;
+  const p=e.touches?e.touches[0]:e;
+  return{x:(p.clientX-r.left)*sx,y:(p.clientY-r.top)*sy};
+}
+c2.addEventListener('mousedown',e=>{if(t2Drawing){t2Pts=[t2Pos(e)];}});
+c2.addEventListener('mousemove',e=>{if(t2Drawing&&e.buttons){t2Pts.push(t2Pos(e));t2Metrics();drawC2();}});
+c2.addEventListener('touchstart',e=>{if(t2Drawing){e.preventDefault();t2Pts=[t2Pos(e)];}},{passive:false});
+c2.addEventListener('touchmove',e=>{if(t2Drawing){e.preventDefault();t2Pts.push(t2Pos(e));t2Metrics();drawC2();}},{passive:false});
+
+function t2Calc(){
+  if(t2Pts.length<2)return{d:0,disp:0};
+  let d=0;
+  for(let i=1;i<t2Pts.length;i++)d+=Math.hypot(t2Pts[i].x-t2Pts[i-1].x,t2Pts[i].y-t2Pts[i-1].y);
+  const disp=Math.hypot(t2Pts.at(-1).x-t2Pts[0].x,t2Pts.at(-1).y-t2Pts[0].y);
+  return{d:d*.045,disp:disp*.045};
+}
+function t2Metrics(){
+  const m=t2Calc();
+  document.getElementById('r2-dist').textContent=m.d.toFixed(1)+' m';
+  document.getElementById('r2-disp').textContent=m.disp.toFixed(1)+' m';
+  document.getElementById('r2-cmp').textContent=m.d>m.disp+.3?'Dist > Displ':'About equal';
+  document.getElementById('r2-type').textContent=m.d>m.disp+.3?'Curved':'Straight';
+}
+function drawC2(){
+  const W=c2.offsetWidth,H=300;c2.width=W;c2.height=H;
+  X2.clearRect(0,0,W,H);
+  X2.fillStyle='#f5f9fd';X2.fillRect(0,0,W,H);
+  // Grid
+  X2.strokeStyle='#e0e9f3';X2.lineWidth=1;
+  for(let x=0;x<W;x+=36){X2.beginPath();X2.moveTo(x,0);X2.lineTo(x,H);X2.stroke();}
+  for(let y=0;y<H;y+=36){X2.beginPath();X2.moveTo(0,y);X2.lineTo(W,y);X2.stroke();}
+
+  if(t2Pts.length>1){
+    // Path
+    X2.lineWidth=4;X2.strokeStyle='#159b7a';X2.lineJoin='round';X2.lineCap='round';
+    X2.beginPath();X2.moveTo(t2Pts[0].x,t2Pts[0].y);
+    t2Pts.forEach(p=>X2.lineTo(p.x,p.y));X2.stroke();
+    // Start / End dots
+    [[t2Pts[0],'#1757b5','S'],[t2Pts.at(-1),'#d64a4a','E']].forEach(([p,c,l])=>{
+      X2.beginPath();X2.arc(p.x,p.y,9,0,Math.PI*2);X2.fillStyle=c;X2.fill();
+      X2.fillStyle='#fff';X2.font='bold 10px DM Sans';X2.textAlign='center';X2.textBaseline='middle';
+      X2.fillText(l,p.x,p.y);
+    });
+    // Displacement arrow
+    if(t2ShowDisp){
+      const a=t2Pts[0],b=t2Pts.at(-1);
+      X2.setLineDash([9,5]);arrow(X2,a.x,a.y,b.x,b.y,'#c47d10',2.5,11);X2.setLineDash([]);
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2-14;
+      X2.fillStyle='#c47d10';X2.font='bold 11px DM Sans';X2.textAlign='center';X2.textBaseline='middle';
+      X2.fillText('← displacement →',mx,my);
+    }
+  } else {
+    X2.fillStyle='#9aaabb';X2.font='14px DM Sans,sans-serif';X2.textAlign='center';X2.textBaseline='middle';
+    X2.fillText('Click "Start Drawing", then drag to draw a path',W/2,H/2);
+  }
+}
+drawC2();
+
+function t2Record(){
+  const m=t2Calc();if(m.d===0)return;
+  if(t2Rows.length===0)document.getElementById('tb2').innerHTML='';
+  const obs=m.d>m.disp+.3?'Path is curved — distance > displacement':'Straight path — distance ≈ displacement';
+  t2Rows.push({n:t2Rows.length+1,d:m.d.toFixed(1),disp:m.disp.toFixed(1),obs});
+  document.getElementById('tb2').innerHTML=t2Rows.map(r=>
+    `<tr><td>${r.n}</td><td>${r.d}</td><td>${r.disp}</td><td class="prose">${r.obs}</td></tr>`).join('');
+}
+function t2ClearTb(){t2Rows=[];document.getElementById('tb2').innerHTML='<tr><td colspan="4" class="empty">Draw a path, then click "Record Trial"</td></tr>';}
+function t2Reset(){t2Pts=[];t2ShowDisp=false;t2Drawing=false;document.getElementById('drawBtn').textContent='✏️ Start Drawing';['r2-dist','r2-disp','r2-cmp','r2-type'].forEach(id=>{document.getElementById(id).textContent=id.includes('dist')||id.includes('disp')?'0.0 m':'—';});drawC2();}
+
+/* ────────── TAB 3 — Positive / Negative Velocity ────────── */
+const c3=document.getElementById('c3'),X3=c3.getContext('2d');
+let t3={x:0,dir:0,fast:false,lastDir:0},t3Rows=[];
+
+function drawC3(){
+  const W=c3.offsetWidth,H=220;c3.width=W;c3.height=H;
+  X3.clearRect(0,0,W,H);
+  X3.fillStyle='#f5f9fd';X3.fillRect(0,0,W,H);
+  const cy=H*.55,range=W*.42;
+
+  // Road
+  X3.fillStyle='#2a3d54';X3.beginPath();
+  X3.roundRect(W/2-range-4,cy-20,range*2+8,40,6);X3.fill();
+  X3.setLineDash([14,10]);X3.strokeStyle='rgba(255,255,255,.3)';X3.lineWidth=2;
+  X3.beginPath();X3.moveTo(W/2-range+10,cy);X3.lineTo(W/2+range-10,cy);X3.stroke();X3.setLineDash([]);
+
+  // Axis line above road
+  X3.strokeStyle='#071a33';X3.lineWidth=2;
+  X3.beginPath();X3.moveTo(W/2-range,cy-36);X3.lineTo(W/2+range,cy-36);X3.stroke();
+  // Arrow tips
+  X3.fillStyle='#071a33';
+  X3.beginPath();X3.moveTo(W/2+range,cy-36);X3.lineTo(W/2+range-8,cy-41);X3.lineTo(W/2+range-8,cy-31);X3.fill();
+  X3.beginPath();X3.moveTo(W/2-range,cy-36);X3.lineTo(W/2-range+8,cy-41);X3.lineTo(W/2-range+8,cy-31);X3.fill();
+
+  // Direction labels
+  X3.font='bold 11px DM Sans,sans-serif';X3.textAlign='center';X3.textBaseline='middle';
+  X3.fillStyle='#159b7a';X3.fillText('East (+)',W/2+range-24,cy-56);
+  X3.fillStyle='#d64a4a';X3.fillText('West (−)',W/2-range+24,cy-56);
+
+  // Tick labels
+  X3.font='10px Space Mono,monospace';X3.fillStyle='#9aaabb';
+  for(let i=-4;i<=4;i++){
+    const x=W/2+i*range/4;
+    X3.fillText(i*5,x,cy-55+8);
+    X3.beginPath();X3.moveTo(x,cy-41);X3.lineTo(x,cy-31);
+    X3.strokeStyle='#b0bec5';X3.lineWidth=1;X3.stroke();
+  }
+  X3.textAlign='right';X3.fillStyle='#9aaabb';X3.font='10px DM Sans';X3.fillText('m',W/2-range-6,cy-36);
+
+  // Car
+  const sp=t3.fast?5:2.5,vel=t3.dir*sp;
+  if(t3.dir!==0)t3.lastDir=t3.dir;
+  t3.x+=vel*.06;t3.x=Math.max(-22,Math.min(22,t3.x));
+  const ox=W/2+t3.x*(range/22);
+  X3.font='28px serif';X3.textAlign='center';X3.textBaseline='middle';
+  X3.fillText('🚗',ox,cy-4);
+
+  // Velocity arrow on axis
+  if(t3.dir!==0){
+    arrow(X3,ox,cy-36,ox+t3.dir*40,cy-36,t3.dir>0?'#159b7a':'#d64a4a',2.5,8);
+  }
+
+  const rvel=document.getElementById('r3-vel');
+  document.getElementById('r3-pos').textContent=t3.x.toFixed(1)+' m';
+  document.getElementById('r3-speed').textContent=Math.abs(vel).toFixed(1)+' m/s';
+  rvel.textContent=(vel>0?'+':'')+vel.toFixed(1)+' m/s';
+  rvel.className='r-val '+(vel>0?'r-teal':vel<0?'r-coral':'');
+  const rdir=document.getElementById('r3-dir');
+  rdir.textContent=vel>0?'East (+)':vel<0?'West (−)':'Stationary';
+  rdir.className='r-val '+(vel>0?'r-teal':vel<0?'r-coral':'');
+
+  requestAnimationFrame(drawC3);
+}
+drawC3();
+
+function t3Record(){
+  const sp=t3.fast?5:2.5;
+  const recordDir=t3.dir!==0?t3.dir:t3.lastDir;
+  if(!recordDir){alert('Move the car East or West first, then click Record.');return;}
+  const vel=recordDir*sp;
+  if(t3Rows.length===0)document.getElementById('tb3').innerHTML='';
+  const dir=vel>0?'East':'West';
+  const sign=vel>0?'+ (positive)':'− (negative)';
+  const desc=`Moving ${dir.toLowerCase()} at ${Math.abs(vel).toFixed(1)} m/s`;
+  t3Rows.push({dir,sign,desc});
+  document.getElementById('tb3').innerHTML=t3Rows.map(r=>
+    `<tr><td class="prose">${r.dir}</td><td>${r.sign}</td><td class="prose">${r.desc}</td></tr>`).join('');
+}
+function t3ClearTb(){t3Rows=[];document.getElementById('tb3').innerHTML='<tr><td colspan="3" class="empty">Hold an East or West button, then click Record</td></tr>';}
+
+/* ────────── TAB 4 — Return to Start ────────── */
+const c4=document.getElementById('c4'),X4=c4.getContext('2d');
+let t4={x:0,dist:0,dir:0,left:false,trial:1},t4Rows=[];
+
+function t4Move(d){t4.dir=d;t4.left=true;}
+function t4Stop(){t4.dir=0;}
+function t4Reset(){t4.x=0;t4.dist=0;t4.dir=0;t4.left=false;t4.trial++;document.getElementById('t4-success').style.display='none';}
+function t4ManualRecord(){
+  const at=Math.abs(t4.x)<.8;
+  if(t4Rows.length===0)document.getElementById('tb4').innerHTML='';
+  t4Rows.push({n:t4Rows.length+1,dist:t4.dist.toFixed(1),disp:t4.x.toFixed(1),back:at});
+  document.getElementById('tb4').innerHTML=t4Rows.map(r=>
+    `<tr><td>${r.n}</td><td>${r.dist}</td><td>${r.disp}</td><td class="prose" style="color:${r.back?'#159b7a':'#3a4e68'};font-weight:${r.back?700:400}">${r.back?'Yes ✓':'No'}</td></tr>`).join('');
+}
+
+function drawC4(){
+  const W=c4.offsetWidth,H=220;c4.width=W;c4.height=H;
+  X4.clearRect(0,0,W,H);
+  X4.fillStyle='#f5f9fd';X4.fillRect(0,0,W,H);
+  const cy=H*.55,range=W*.42;
+
+  // Road
+  X4.fillStyle='#2a3d54';X4.beginPath();
+  X4.roundRect(W/2-range-4,cy-18,range*2+8,36,6);X4.fill();
+  X4.setLineDash([12,9]);X4.strokeStyle='rgba(255,255,255,.25)';X4.lineWidth=2;
+  X4.beginPath();X4.moveTo(W/2-range+10,cy);X4.lineTo(W/2+range-10,cy);X4.stroke();X4.setLineDash([]);
+
+  // Number line
+  X4.strokeStyle='#071a33';X4.lineWidth=2;
+  X4.beginPath();X4.moveTo(W/2-range,cy-38);X4.lineTo(W/2+range,cy-38);X4.stroke();
+  for(let i=-4;i<=4;i++){
+    const x=W/2+i*range/4;
+    X4.beginPath();X4.moveTo(x,cy-44);X4.lineTo(x,cy-32);X4.strokeStyle='#b0c5db';X4.lineWidth=1;X4.stroke();
+    X4.fillStyle='#9aaabb';X4.font='10px Space Mono,monospace';X4.textAlign='center';
+    X4.fillText(i*5,x,cy-55);
+  }
+  X4.fillStyle='#1757b5';X4.font='bold 11px DM Sans,sans-serif';X4.textAlign='center';
+  X4.fillText('ORIGIN',W/2,cy-68);
+  X4.strokeStyle='rgba(23,87,181,.4)';X4.lineWidth=1.5;X4.setLineDash([4,3]);
+  X4.beginPath();X4.moveTo(W/2,cy-60);X4.lineTo(W/2,cy-46);X4.stroke();X4.setLineDash([]);
+
+  // Clamp & update
+  const step=t4.dir*2*0.05;
+  if(t4.dir){t4.x+=step;t4.dist+=Math.abs(step);}
+  t4.x=Math.max(-22,Math.min(22,t4.x));
+
+  const ox=W/2+t4.x*(range/22);
+  X4.font='28px serif';X4.textAlign='center';X4.textBaseline='middle';
+  X4.fillText('🚗',ox,cy-4);
+
+  const at=Math.abs(t4.x)<.8&&t4.dist>1&&t4.left;
+  document.getElementById('r4-dist').textContent=t4.dist.toFixed(1)+' m';
+  document.getElementById('r4-disp').textContent=t4.x.toFixed(1)+' m';
+  document.getElementById('r4-origin').textContent=at?'Yes 🎉':'No';
+  document.getElementById('r4-trial').textContent=t4.trial;
+
+  if(at){
+    const suc=document.getElementById('t4-success');
+    if(suc.style.display==='none'){
+      document.getElementById('t4-cd').textContent=t4.dist.toFixed(1);
+      suc.style.display='block';
+      t4ManualRecord();
+    }
+  }else{
+    document.getElementById('t4-success').style.display='none';
+  }
+
+  requestAnimationFrame(drawC4);
+}
+drawC4();
+function t4ClearTb(){t4Rows=[];document.getElementById('tb4').innerHTML='<tr><td colspan="4" class="empty">Return to origin to auto-record, or click "Record Trial"</td></tr>';}
+
+/* ────────── TAB 5 — Motion Story ────────── */
+const c5=document.getElementById('c5'),X5=c5.getContext('2d');
+let segs=[{v:3,d:2},{v:0,d:1},{v:-2,d:3}];
+let t5PlayT=0,t5Playing=false,t5RAF=null;
+const segColors=['#159b7a','#c47d10','#d64a4a','#6b4fd8','#18b9d6','#071a33'];
+
+function buildSegs(){
+  document.getElementById('segControls').innerHTML=segs.map((s,i)=>`
+    <div class="seg">
+      <div class="seg-title">Segment ${i+1}</div>
+      <label>Velocity (m/s)</label>
+      <select onchange="segs[${i}].v=+this.value;drawStory()">
+        ${[-5,-4,-3,-2,-1,0,1,2,3,4,5].map(v=>`<option value="${v}"${s.v===v?' selected':''}>${v>0?'+':''}${v} m/s — ${v>0?'forward':v<0?'reverse':'stop'}</option>`).join('')}
+      </select>
+      <label>Duration (s)</label>
+      <select onchange="segs[${i}].d=+this.value;drawStory()">
+        ${[1,2,3,4,5].map(d=>`<option value="${d}"${s.d===d?' selected':''}>${d} s</option>`).join('')}
+      </select>
+    </div>`).join('');
+  document.getElementById('t5-seg-count').textContent=segs.length+' segment'+(segs.length>1?'s':'');
+  drawStory();
+}
+
+function t5AddSeg(){if(segs.length<6){segs.push({v:1,d:2});buildSegs();}}
+function t5RemoveSeg(){if(segs.length>1){segs.pop();buildSegs();}}
+function t5Reset(){segs=[{v:3,d:2},{v:0,d:1},{v:-2,d:3}];t5Playing=false;if(t5RAF)cancelAnimationFrame(t5RAF);document.getElementById('t5-playbtn').textContent='▶ Play Story';buildSegs();}
+
+function drawStory(cursor){
+  const W=c5.offsetWidth,H=280;c5.width=W;c5.height=H;
+  X5.clearRect(0,0,W,H);
+  const L=58,R=W-24,T=24,B=H-42,GW=R-L,GH=B-T;
+  const total=segs.reduce((a,s)=>a+s.d,0);
+
+  let pts=[[0,0]];let t=0,p=0;
+  segs.forEach(s=>{t+=s.d;p+=s.v*s.d;pts.push([t,p]);});
+  const maxAbs=Math.max(5,...pts.map(q=>Math.abs(q[1])))*1.22;
+  const mid=T+GH/2;
+  const toY=val=>T+GH*(1-(val+maxAbs)/(2*maxAbs));
+  const toX=time=>L+GW*(time/total);
+
+  // Grid
+  X5.strokeStyle='#e0e9f3';X5.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=T+i*GH/4;X5.beginPath();X5.moveTo(L,y);X5.lineTo(R,y);X5.stroke();}
+
+  // Axes
+  X5.strokeStyle='#071a33';X5.lineWidth=1.5;
+  X5.beginPath();X5.moveTo(L,mid);X5.lineTo(R,mid);X5.stroke();
+  X5.beginPath();X5.moveTo(L,T);X5.lineTo(L,B);X5.stroke();
+
+  // Zero line label
+  X5.fillStyle='#9aaabb';X5.font='10px Space Mono,monospace';X5.textAlign='right';X5.textBaseline='middle';
+  X5.fillText('0',L-5,mid);
+  X5.fillText('+'+maxAbs.toFixed(0),L-5,T+6);
+  X5.fillText('-'+maxAbs.toFixed(0),L-5,B);
+
+  // Time labels
+  X5.textAlign='center';
+  for(let i=0;i<=total;i++){
+    const x=toX(i);
+    X5.fillStyle='#9aaabb';X5.font='10px Space Mono,monospace';
+    X5.fillText(i,x,B+14);
+    X5.beginPath();X5.moveTo(x,mid-3);X5.lineTo(x,mid+3);
+    X5.strokeStyle='#c0cdd8';X5.lineWidth=1;X5.stroke();
+  }
+  X5.fillStyle='#9aaabb';X5.font='11px DM Sans,sans-serif';X5.textAlign='center';
+  X5.fillText('Time (s)',L+GW/2,B+28);
+  X5.save();X5.translate(14,T+GH/2);X5.rotate(-Math.PI/2);
+  X5.fillText('Position (m)',0,0);X5.restore();
+
+  // Segments
+  for(let i=0;i<segs.length;i++){
+    const a=pts[i],b=pts[i+1];
+    const x0=toX(a[0]),y0=toY(a[1]),x1=toX(b[0]),y1=toY(b[1]);
+    X5.strokeStyle=segColors[i%6];X5.lineWidth=3.5;
+    X5.beginPath();X5.moveTo(x0,y0);X5.lineTo(x1,y1);X5.stroke();
+    // Dot at start
+    X5.beginPath();X5.arc(x0,y0,5,0,Math.PI*2);X5.fillStyle=segColors[i%6];X5.fill();
+    // Direction label
+    const s=segs[i];
+    const mx=(x0+x1)/2,my=(y0+y1)/2-12;
+    X5.fillStyle=segColors[i%6];X5.font='bold 11px DM Sans,sans-serif';X5.textAlign='center';
+    X5.fillText(s.v>0?'↗ fwd':s.v<0?'↘ rev':'— stop',mx,my);
+  }
+  // End dot
+  const ep=pts.at(-1);
+  X5.beginPath();X5.arc(toX(ep[0]),toY(ep[1]),5,0,Math.PI*2);X5.fillStyle='#071a33';X5.fill();
+
+  // Cursor + car
+  if(cursor!==undefined&&cursor>=0){
+    const cx5=toX(cursor);
+    X5.strokeStyle='rgba(15,31,61,.4)';X5.lineWidth=1.5;X5.setLineDash([5,4]);
+    X5.beginPath();X5.moveTo(cx5,T);X5.lineTo(cx5,B);X5.stroke();X5.setLineDash([]);
+    let cp=0,ct=0;
+    for(const s of segs){if(ct+s.d>=cursor){cp+=s.v*(cursor-ct);break;}cp+=s.v*s.d;ct+=s.d;}
+    const coy=toY(cp);
+    X5.font='20px serif';X5.textAlign='center';X5.textBaseline='middle';
+    X5.fillText('🚗',cx5,coy);
+  }
+
+  // Table + narrative
+  const totalDist=segs.reduce((a,s)=>a+Math.abs(s.v*s.d),0);
+  const totalDisp=segs.reduce((a,s)=>a+s.v*s.d,0);
+  document.getElementById('tb5').innerHTML=segs.map((s,i)=>{
+    const type=s.v>0?'Forward (+v)':s.v<0?'Reverse (−v)':'Stopped (v=0)';
+    return `<tr><td>${i+1}</td><td style="color:${segColors[i%6]};font-weight:700">${s.v>0?'+':''}${s.v}</td><td>${s.d}</td><td class="prose">${type}</td></tr>`;
+  }).join('');
+  document.getElementById('t5-narrative').innerHTML=
+    segs.map((s,i)=>`<strong>Segment ${i+1}:</strong> ${s.v>0?`moves forward at ${s.v} m/s for ${s.d}s (${s.v*s.d} m)`:s.v<0?`moves in reverse at ${Math.abs(s.v)} m/s for ${s.d}s (${Math.abs(s.v)*s.d} m back)`:`stops for ${s.d} second${s.d>1?'s':''}`}.`).join('<br>')+
+    `<br><br>📏 Total distance: <strong>${totalDist} m</strong> &nbsp;|&nbsp; Net displacement: <strong>${totalDisp} m</strong>`;
+}
+
+function t5PlayToggle(){
+  if(t5Playing){
+    t5Playing=false;if(t5RAF)cancelAnimationFrame(t5RAF);
+    document.getElementById('t5-playbtn').textContent='▶ Play Story';
+    drawStory();return;
+  }
+  t5Playing=true;
+  document.getElementById('t5-playbtn').textContent='⏸ Pause';
+  const total=segs.reduce((a,s)=>a+s.d,0);
+  const dur=total*1000;
+  const start=performance.now();
+  function frame(now){
+    const elapsed=now-start;
+    const ct=Math.min(total,total*(elapsed/dur));
+    drawStory(ct);
+    if(ct<total&&t5Playing)t5RAF=requestAnimationFrame(frame);
+    else{t5Playing=false;document.getElementById('t5-playbtn').textContent='▶ Play Story';}
+  }
+  t5RAF=requestAnimationFrame(frame);
+}
+
+buildSegs();
+
+/* ── Resize handler ── */
+window.addEventListener('resize',()=>{drawC2();drawStory();});
+
+/* ────────── TAB 6 — QUIZ ────────── */
+const QUESTIONS=[
+  {
+    q:"A car travels at 60 km/h heading north. Which statement is correct?",
+    opts:["Speed = 60 km/h, Velocity = 60 km/h north","Speed = 60 km/h north, Velocity = 60 km/h","Speed = velocity because the car moves in a straight line","Speed and velocity are both undefined without time"],
+    ans:0,
+    exp:"Speed is a scalar — just the magnitude (60 km/h). Velocity is a vector — it needs magnitude AND direction (60 km/h north)."
+  },
+  {
+    q:"An athlete runs 400 m around a circular track and returns exactly to the start. What is her displacement?",
+    opts:["400 m","0 m","200 m","Cannot be determined"],
+    ans:1,
+    exp:"Displacement is the straight-line distance from start to finish. Since she returned to her starting point, displacement = 0 m, even though she ran 400 m."
+  },
+  {
+    q:"Which of the following is a vector quantity?",
+    opts:["Speed","Distance","Temperature","Velocity"],
+    ans:3,
+    exp:"Velocity is a vector — it has both magnitude and direction. Speed, distance, and temperature are scalars (magnitude only)."
+  },
+  {
+    q:"A ball rolls east at 4 m/s. Then it rolls west at 4 m/s. Which is true?",
+    opts:["Same speed, same velocity","Different speed, different velocity","Same speed, different velocity","Different speed, same velocity"],
+    ans:2,
+    exp:"Speed is the magnitude of velocity, so both are 4 m/s — speed is the same. But velocity includes direction, so +4 m/s (east) ≠ −4 m/s (west). Different velocities."
+  },
+  {
+    q:"A car has a velocity of −15 m/s. What does this tell you?",
+    opts:["The car is decelerating","The car is moving in the negative direction at 15 m/s","The car has a speed of −15 m/s","The car has stopped"],
+    ans:1,
+    exp:"The negative sign indicates direction (e.g. west or left), not that the car is slowing down. Speed is always positive, so speed = 15 m/s. The car is simply moving in the chosen negative direction."
+  },
+  {
+    q:"A cyclist travels 3 km east, then 3 km west. What is the total distance and final displacement?",
+    opts:["Distance = 6 km, Displacement = 6 km","Distance = 0 km, Displacement = 0 km","Distance = 6 km, Displacement = 0 km","Distance = 3 km, Displacement = 3 km"],
+    ans:2,
+    exp:"Total distance = all ground covered = 3 + 3 = 6 km. Displacement = straight-line change in position = end − start = 0 (returned to start)."
+  },
+  {
+    q:"An object moves with a velocity of −8 m/s, then changes to −12 m/s. What happened?",
+    opts:["It slowed down","It sped up in the negative direction","It reversed direction","It stopped momentarily"],
+    ans:1,
+    exp:"The object is still moving in the negative direction, but its speed increased from 8 m/s to 12 m/s. Moving from −8 to −12 means speeding up — not slowing down."
+  },
+  {
+    q:"Which scenario gives distance > displacement?",
+    opts:["Walking in a straight line from A to B","Running in a circle and stopping at the start","Driving directly east for 10 km","All of the above give distance = displacement"],
+    ans:1,
+    exp:"Running a full circle means you travel a nonzero distance (the circumference) but your displacement is 0 m — you're back where you started. Walking straight from A to B gives distance = displacement."
+  },
+  {
+    q:"A position-time graph shows a horizontal straight line. What is the velocity?",
+    opts:["Constant positive velocity","Constant negative velocity","Zero velocity — the object is stationary","The velocity cannot be determined"],
+    ans:2,
+    exp:"The slope of a position-time graph equals velocity. A horizontal line has slope = 0, meaning the position isn't changing — the object is stationary. Velocity = 0."
+  },
+  {
+    q:"A student says: 'The car has a speed of 20 m/s southward.' What is wrong?",
+    opts:["Nothing — this is a correct statement","Speed should not have a direction; the student described velocity","Southward should be replaced with negative","Speed cannot equal 20 m/s"],
+    ans:1,
+    exp:"Speed is a scalar quantity — it has no direction. Adding 'southward' turns it into a velocity. The correct statement would be: 'The car has a speed of 20 m/s' or 'The car has a velocity of 20 m/s south.'"
+  }
+];
+
+let quizAnswered=false;
+
+function buildQuiz(){
+  const container=document.getElementById('quiz-container');
+  container.innerHTML=QUESTIONS.map((q,qi)=>`
+    <div class="card" id="qcard-${qi}" style="margin-bottom:14px">
+      <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:12px">
+        <div style="background:var(--navy2);color:#fff;border-radius:8px;padding:4px 10px;font-family:var(--mono);font-size:12px;font-weight:700;flex-shrink:0">Q${qi+1}</div>
+        <div style="font-size:14.5px;font-weight:600;line-height:1.5;color:var(--text)">${q.q}</div>
+      </div>
+      <div class="quiz-opts" id="opts-${qi}">
+        ${q.opts.map((opt,oi)=>`
+          <label class="quiz-opt" id="opt-${qi}-${oi}">
+            <input type="radio" name="q${qi}" value="${oi}">
+            <span class="opt-marker">${String.fromCharCode(65+oi)}</span>
+            <span class="opt-text">${opt}</span>
+          </label>`).join('')}
+      </div>
+      <div class="quiz-exp" id="exp-${qi}"></div>
+    </div>`).join('');
+}
+
+function quizSubmit(){
+  if(quizAnswered)return;
+  let score=0;
+  let allAnswered=true;
+  QUESTIONS.forEach((q,qi)=>{
+    const sel=document.querySelector(`input[name="q${qi}"]:checked`);
+    if(!sel){allAnswered=false;}
+  });
+  if(!allAnswered){
+    alert('Please answer all 10 questions before submitting.');return;
+  }
+  quizAnswered=true;
+  QUESTIONS.forEach((q,qi)=>{
+    const sel=document.querySelector(`input[name="q${qi}"]:checked`);
+    const chosen=sel?+sel.value:-1;
+    const correct=chosen===q.ans;
+    if(correct)score++;
+    // Style each option
+    q.opts.forEach((_,oi)=>{
+      const lbl=document.getElementById(`opt-${qi}-${oi}`);
+      if(oi===q.ans){lbl.classList.add('opt-correct');}
+      else if(oi===chosen&&!correct){lbl.classList.add('opt-wrong');}
+      lbl.querySelector('input').disabled=true;
+    });
+    // Show explanation
+    const expEl=document.getElementById(`exp-${qi}`);
+    expEl.innerHTML=`<span style="font-weight:700;color:${correct?'var(--teal)':'var(--coral)'}">${correct?'✓ Correct!':'✗ Incorrect.'}</span> ${q.exp}`;
+    expEl.style.display='block';
+  });
+  // Score card
+  const pct=Math.round(score/QUESTIONS.length*100);
+  const msg=pct>=90?'Outstanding! 🏆':pct>=70?'Good work! 👍':pct>=50?'Keep practising 📖':'Review the simulations and try again 🔄';
+  document.getElementById('quiz-score-big').textContent=`${score}/${QUESTIONS.length}`;
+  document.getElementById('quiz-score-label').textContent=`${pct}% — ${msg}`;
+  document.getElementById('quiz-score-card').style.display='block';
+  document.getElementById('quiz-start-tip').style.display='none';
+  document.getElementById('quiz-submit-btn').style.display='none';
+  document.getElementById('quiz-score-card').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function quizRetry(){
+  quizAnswered=false;
+  document.getElementById('quiz-score-card').style.display='none';
+  document.getElementById('quiz-start-tip').style.display='block';
+  document.getElementById('quiz-submit-btn').style.display='inline-flex';
+  buildQuiz();
+  document.getElementById('quiz-page').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+buildQuiz();
+</script>
+<style>
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border);background:#fff;transition:border-color .15s,background .15s}
+.quiz-opt:hover{border-color:#93b8d4;background:#f5f9fd}
+.quiz-opt input{display:none}
+.opt-marker{flex-shrink:0;width:26px;height:26px;border-radius:7px;background:var(--bg);border:1.5px solid var(--border);display:grid;place-items:center;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--muted);transition:background .15s,color .15s}
+.quiz-opt:has(input:checked) .opt-marker{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.quiz-opt:has(input:checked){border-color:var(--navy2);background:var(--blue2)}
+.opt-text{font-size:13.5px;line-height:1.5;color:var(--text);padding-top:3px}
+.opt-correct{border-color:var(--teal)!important;background:var(--teal2)!important}
+.opt-correct .opt-marker{background:var(--teal)!important;color:#fff!important;border-color:var(--teal)!important}
+.opt-wrong{border-color:var(--coral)!important;background:var(--coral2)!important}
+.opt-wrong .opt-marker{background:var(--coral)!important;color:#fff!important;border-color:var(--coral)!important}
+.quiz-exp{display:none;margin-top:10px;padding:10px 13px;background:#f8fbff;border-left:4px solid var(--teal);border-radius:0 9px 9px 0;font-size:13px;color:var(--text);line-height:1.6}
+</style>
+</body>
+</html>
